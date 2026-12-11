@@ -74,6 +74,20 @@ export {
   playheadPosIn,
 } from './playback/playhead'
 export type { PlayheadPos, PlayheadSegAt } from './playback/playhead'
+// adj1326：试听「色块 + 跳跳球」的视觉口径（圆角/透明度/立体球）——应用、出片、插件共用
+export {
+  PLAYHEAD_BLOCK_RADIUS,
+  PLAYHEAD_BLOCK_FILL_ALPHA,
+  PLAYHEAD_BLOCK_RING_ALPHA,
+  PLAYHEAD_BALL_RADIUS_RATIO,
+  PLAYHEAD_BALL_GRADIENT,
+  PLAYHEAD_BALL_GLOW,
+  PLAYHEAD_BALL_GLOW_COLOR,
+  PLAYHEAD_BALL_GLOW_OPACITY,
+  playheadBlockFill,
+  playheadBlockRing,
+  playheadBallBackground,
+} from './playback/playheadLook'
 // adj1118：伴奏对拍的纯数学（锚点 → 拍速/偏移；拍 ↔ 音频毫秒；界面/出片/命令行共用）
 export {
   fitSync,
@@ -102,6 +116,7 @@ export {
   ballAt,
   beatPhaseOf,
   primaryVoiceOf,
+  ballAnchorsOf,
   BALL_LANDING_TIMING,
   BALL_LEAD_MS,
   BALL_SQUASH_X,
@@ -166,6 +181,9 @@ export { matchInterludeHead } from './parser/tokenizer'
 // adj1118：间奏时长的**唯一口径**（`{jz N}` 与注记 `间奏N拍`；播放/校验/宿主都问它）
 export { interludeBeatsOf, interludeExtraBeats, interludeDiagnostics } from './interlude'
 export { tokenDuration, durationMs } from './duration'
+// 乐谱中间表示（ScoreIR）：`.jps` ↔ MusicXML 的唯一转换口径。
+// 见 docs/OMR-PLAN.md §七；五线谱/简谱互转、识图结果落库都走这一层。
+export * from './scoreIR'
 // adj594（用户要求）：小节时值校验（纯函数，解析器已自动并入 ParseResult.errors）
 export {
   checkMeasureBeats,
