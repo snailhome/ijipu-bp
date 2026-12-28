@@ -122,7 +122,7 @@ export const COPY = {
   stemsMissing: '分离模型还没装（缺 htdemucs_ft_vocals.onnx）',
   stemsMissingDll: '缺 ONNX Runtime 动态库（onnxruntime.dll）：装模型包时会一起装到模型目录；也可以把它放到程序目录（跟 exe 同级）或模型目录，再点「重新检测」',
   stemsInstallHint:
-    '装一次「爱记谱・iJipu BP 模型包・分离模型」最省事；也可以自己去下模型，按下面这个路径放进去，再点「重新检测」。',
+    '装一次「爱扒谱・iJipu BP 模型包・分离模型」最省事；也可以自己去下模型，按下面这个路径放进去，再点「重新检测」。',
   stemsDownload: '打开下载页',
   stemsRecheck: '重新检测',
   /* 录音成谱（用户 2026-11-22）：哼唱一小段 → 自动判音成谱 */

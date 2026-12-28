@@ -1,4 +1,4 @@
-﻿; 爱记谱・iJipu BP 模型包・分离模型 安装脚本
+﻿; 爱扒谱・iJipu BP 模型包・分离模型 安装脚本
 ;
 ; 为什么单独一个安装包：模型 302 MB + onnxruntime.dll 30 MB，塞进主安装包会让人人都下 330 MB，
 ; 可只有要用人声分离的人才需要它。装的位置固定是主应用的数据目录，
@@ -10,7 +10,7 @@
 Unicode true
 !include "MUI2.nsh"
 
-!define APPNAME "爱记谱・iJipu BP 模型包・分离模型"
+!define APPNAME "爱扒谱・iJipu BP 模型包・分离模型"
 !define APPID "ijipu-bp-sep-model"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPID}"
 

@@ -43,7 +43,7 @@
   System::Call "shell32::SHChangeNotify(i, i, i, i) (0x08000000, 0x1000, 0, 0)"
 
   ; 统一「添加/删除程序」显示名；卸载键、安装目录与快捷方式名保持不变
-  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "爱记谱・iJipu BP"
+  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "爱扒谱・iJipu BP"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
