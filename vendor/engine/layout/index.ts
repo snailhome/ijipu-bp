@@ -11,6 +11,7 @@
  */
 import { PAPER_SIZE } from '../types'
 import { tokenDuration } from '../duration'
+import { noteFontFamily } from '../fonts'
 import type {
   BarlineMark,
   BarlineType,
@@ -29,11 +30,11 @@ import type {
   ScorePageMeta,
   VoiceBlock,
 } from '../types'
-import { DIGIT_HEIGHT_RATIO, LAYER_GAP, SLUR_W, octaveTopY, octaveDotY, BRACKET_PAD, H_GAP, noteScaleOf, VOLTA_BAR_GAP, VOLTA_RAISE, DYN_HALF_H, barlinePad, barlineTotalW, DOT_AFTER_DIGIT_GAP, DOT_R, SEGMENT_ROW_GAP_DEFAULT, SEGMENT_LAYER_YSCALE, SEGMENT_LAYER_CLEARANCE, SEGMENT_BRACE_ASPECT, SEGMENT_BRACE_MIN_W, NOTE_BASELINE_RATIO, digitBottomY, beamBottomY, lowDotY, TP_BRACKET_GAP, slurApexY, VOLTA_INK_GAP, digitInkW, barNumberGapNeed, lyricCommentFontSize, lyricCommentWidth, LYRIC_COMMENT_GAP, markReserveRatio, type AccidentalInkMetrics, BAR_NUMBER_BOTTOM_GAP, barNumberBoxH, barNumberBoxW, barDownMarkInk, barDownMarkSpan, hasBarDownMark } from './spacing'
+import { DIGIT_HEIGHT_RATIO, TEXT_INK_RASTER_SAFETY, LAYER_GAP, SLUR_W, octaveTopY, octaveDotY, BRACKET_PAD, H_GAP, noteScaleOf, VOLTA_BAR_GAP, VOLTA_RAISE, DYN_HALF_H, barlinePad, barlineTotalW, DOT_AFTER_DIGIT_GAP, DOT_R, SEGMENT_ROW_GAP_DEFAULT, SEGMENT_LAYER_YSCALE, SEGMENT_LAYER_CLEARANCE, SEGMENT_BRACE_ASPECT, SEGMENT_BRACE_MIN_W, NOTE_BASELINE_RATIO, digitBottomY, beamBottomY, lowDotY, TP_BRACKET_GAP, slurApexY, VOLTA_INK_GAP, digitInkW, barNumberGapNeed, lyricCommentFontSize, lyricCommentWidth, LYRIC_COMMENT_GAP, markReserveRatio, type AccidentalInkMetrics, BAR_NUMBER_BOTTOM_GAP, barNumberBoxH, barNumberBoxW, barDownMarkInk, barDownMarkSpan, hasBarDownMark } from './spacing'
 // adj1323：按小节切分与“真实小节数”的唯一口径（解析期归一化 / 排版 / 播放共用）
 import { splitBars, countMeasures, type BarSeg } from '../parser/bars'
 // adj284：空间优先布局的度量（本体宽 / 时值拆分 / 非时值元素间距）
-import { splitNoteDur, noteBodyW, augBodyW, dotBodyW, accidentalBodyW, accidentalGeometry, markBodyW, digitSlotW, hxBodyW, graceAtTail, graceSlotLayout, nonDurGap, slideExtraW, braceInkRightOffset, BRACE_LINE_DX } from './spaceLayout'
+import { splitNoteDur, noteBodyW, augBodyW, dotBodyW, accidentalBodyW, accidentalGeometry, accidentalGlyphOf, markBodyW, digitSlotW, hxBodyW, graceAtTail, graceSlotLayout, nonDurGap, slideExtraW, braceInkRightOffset, BRACE_LINE_DX } from './spaceLayout'
 import { hairpinEvents, resolveHairpins, type DynEvent, type NoteAnchors } from './hairpins'
 // adj303：乐器名标注需要用 parseInstrumentRef / 库名（@乐器名 / @@ 后下一个音符）
 // adj908：`voiceDefaultInstrumentRef` = "某声部没写 `Y:` 时用哪个音色"的**唯一**口径
@@ -871,6 +872,120 @@ interface Unit {
 export interface LayoutFontMeta {
   /** 变音角标 `#`/`b`/`♮` 的墨迹度量（比值：px ÷ 实测时用的字号） */
   accidentalInk?: AccidentalInkMetrics
+  /**
+   * adj1358：数字/倚音文本的实测墨迹（相对笔位、除以字号）。
+   * 宿主用 canvas 的 `actualBoundingBoxLeft/Right` 量好后传入；引擎据此收紧
+   * `PlacedToken.inkLeftX/inkRightX`，保证换字体后播放色块不会盖到相邻音符墨迹。
+   */
+  textInk?: TextInkMeasure
+}
+
+/** adj1358：文本墨迹相对笔位的比值（左缘 = x − left×字号，右缘 = x + right×字号） */
+export interface TextInkRatio {
+  left: number
+  right: number
+}
+
+/** adj1358：宿主提供的文本墨迹测量（引擎零 DOM，不能自己量） */
+export type TextInkMeasure = (
+  text: string,
+  fontFamily: string,
+  fontWeight: 'normal' | 'bold',
+) => TextInkRatio | undefined
+
+/**
+ * adj1358：把实测字形墨迹写回布局，供播放色块夹住左右边界。
+ * 无测量回调（Node/CLI/旧调用）时完全不动旧数据；有回调时只把边界向墨迹方向收/扩，
+ * 前倚音与自身变音/滑音由现有保守留量负责，再叠加实测字体的左右伸出量。
+ */
+function refineNoteInkByFont(pages: ScorePage[], config: PageConfig, measure: TextInkMeasure | undefined): void {
+  if (!measure) return
+  const size = config.note_size
+  const s = noteScaleOf(size)
+  const family = noteFontFamily(config.shuzi_font)
+  const cache = new Map<string, TextInkRatio | undefined>()
+  const inkOf = (text: string, weight: 'normal' | 'bold'): TextInkRatio | undefined => {
+    const key = `${weight}|${text}`
+    if (cache.has(key)) return cache.get(key)
+    let v: TextInkRatio | undefined
+    try {
+      v = measure(text, family, weight)
+    } catch {
+      v = undefined
+    }
+    if (
+      !v ||
+      !Number.isFinite(v.left) ||
+      !Number.isFinite(v.right) ||
+      v.left < -1 ||
+      v.left > 2 ||
+      v.right < -1 ||
+      v.right > 2
+    ) {
+      v = undefined
+    }
+    cache.set(key, v)
+    return v
+  }
+  for (const page of pages) {
+    for (const note of page.notes) {
+      const t = note.token
+      const glyph =
+        t.kind === 'note'
+          ? String(t.pitch)
+          : t.kind === 'rest'
+            ? t.hidden
+              ? null
+              : '0'
+            : t.kind === 'rhythm'
+              ? 'X'
+              : null
+      if (glyph === null) continue
+      const mainInk = inkOf(glyph, 'bold')
+      if (!mainInk) continue
+      const hasTail = t.dots > 0 || t.augmentCount > 0
+      const oldLeft = note.inkLeftX ?? note.x
+      const oldRight =
+        note.inkRightX ?? (hasTail ? note.x + note.width : note.x + Math.min(note.width, digitSlotW(size)))
+      let left = Math.min(oldLeft, note.x - mainInk.left * size)
+      let right = Math.max(oldRight, note.x + mainInk.right * size)
+      if (t.kind === 'note' && t.gracenotes && t.gracenotes.notes.length > 0) {
+        const gn = t.gracenotes
+        const gs = graceSlotLayout(gn.notes, size)
+        if (gn.after) {
+          // 后倚音的右缘：只把「实际字形超出槽宽」的那一段补上，避免把整组宽再叠加一次。
+          const last = gn.notes.length - 1
+          const gm = inkOf(String(gn.notes[last].pitch), 'bold')
+          const slotRight = gs.width - gs.offs[last]
+          if (gm) right = Math.max(right, oldRight + gm.right * gs.gSize - slotRight)
+        } else {
+          // 前倚音的绘制锚点与渲染端同源（render/index.ts 的 gx0）；oldLeft 已含滑音/变音的
+          // 占宽，这里只把自己的字形实测左缘代入，不能再在 oldLeft 上重复减一遍倚音宽。
+          const accLead =
+            t.accidental && note.accidentalGeo?.leadW !== undefined
+              ? note.accidentalGeo.leadW
+              : t.accidental
+                ? accidentalBodyW(size, t.accidental)
+                : 0
+          const gx0 = note.x - (accLead > 0 ? accLead : s) - gs.width
+          for (let i = 0; i < gn.notes.length; i++) {
+            const g = gn.notes[i]
+            const gx = gx0 + gs.offs[i]
+            const gm = inkOf(String(g.pitch), 'bold')
+            if (gm) left = Math.min(left, gx - gm.left * gs.gSize)
+            if (g.accidental) {
+              const glyphAcc = accidentalGlyphOf(g.accidental)
+              const am = glyphAcc ? inkOf(glyphAcc, 'normal') : undefined
+              // 倚音变音画在倚音数字左 3.5s 处、字号 8s（见 render/index.ts）。
+              if (am) left = Math.min(left, gx - 3.5 * s - am.left * 8 * s)
+            }
+          }
+        }
+      }
+      note.inkLeftX = r1(left - TEXT_INK_RASTER_SAFETY)
+      note.inkRightX = r1(right + TEXT_INK_RASTER_SAFETY)
+    }
+  }
 }
 
 export function layoutScore(
@@ -4875,6 +4990,8 @@ export function layoutScore(
    * 「**同一个 C 行的歌词应显示在同一水平线上**（含临时多声部）」+「两字较宽时靠近后字，
    * 容不下时**移到后字的上/下位置**」。放在最末：避让需要知道同一行全部歌词的最终 x。
    */
+  // adj1358：实测字体墨迹先落进布局，小节线避让与播放色块都消费同一份边界。
+  refineNoteInkByFont(pages, config, fontMeta?.textInk)
   keepBarlinesOutOfInk(pages, config)
   fixMeterZkhSpacing(pages, config)
   anchorKeyChangeLabels(pages, config)

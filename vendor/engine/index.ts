@@ -227,13 +227,14 @@ export type { NoteDurSplit } from './layout/spaceLayout'
 export { ACC_INK_W_RATIO, ACC_INK_LSB_RATIO, ACCIDENTAL_FONT_RATIO, ACC_GAP_PX, ACC_GAP_BASE_SIZE, accidentalGap, accidentalInkOf, isValidAccidentalInk } from './layout/spacing'
 export type { AccidentalGlyphInk, AccidentalInkMetrics } from './layout/spacing'
 export { accidentalGeometry } from './layout/spaceLayout'
-export type { LayoutFontMeta } from './layout/index'
+export type { LayoutFontMeta, TextInkMeasure, TextInkRatio } from './layout/index'
 // adj638：渲染端可选入参（宿主实测的 `1 = ` / ♯ / ♩ 宽）——应用与插件都按同一份口径传
 export type { RenderFontMeta, KeySignature } from './render/index'
 // adj965（方案「OVL」）：水印/背景层的运行时资源类型——宿主解析好图片后按这个形状传给引擎
 export type { RenderAssets, RenderOpts, OverlayAsset } from './render/index'
 // adj647：音符字体栈（宿主实测字形时必须与渲染用同一串 font-family）
-export { noteFontFamily } from './render/index'
+// adj1358：定义挪到 fonts.ts，渲染与布局共用；这里保持对外导出路径不变。
+export { noteFontFamily } from './fonts'
 // adj428：临时叠加段（{bz … } / {dsb … }）上下两行纵向间距的默认常量；UI 显示缺省值用
 export { SEGMENT_ROW_GAP_DEFAULT } from './layout/spacing'
 // adj672：歌词注释的几何（布局避让与渲染锚点共用同一把尺子；smoke 也用它核对避让结果）

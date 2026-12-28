@@ -27,6 +27,13 @@ import type { BarlineType } from '../types'
 export const DIGIT_HEIGHT_RATIO = 0.8
 /** 数字底距基线的偏移（descender 估算，px） */
 export const DIGIT_BOTTOM = 2
+/**
+ * adj1358：数字墨迹的栅格安全余量（px）。
+ * 大基准字号量出的墨迹比值，与音符实际字号下的 hinting/抗锯齿边缘会有偏差；
+ * 变音角标在 8.67px 这类小字号下实测会偏出 1px 以上（真浏览器像素核对），
+ * 色块边界在实测值外再各留 2px，保证任何字体下都不碰相邻音符的墨迹。
+ */
+export const TEXT_INK_RASTER_SAFETY = 2
 
 // ---- 层级与层内间距 ----
 /**
