@@ -13,8 +13,12 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
+const workspace = resolve(root, '..')
 const payload = join(root, 'sep-installer', 'payload')
 const outDir = join(root, 'dist-model')
+const helper = join(workspace, 'ijipu', 'resources', 'bin', 'ijipu-resource.exe')
+const helperManifest = join(workspace, 'ijipu', 'tools', 'ijipu-resource', 'Cargo.toml')
+const helperBundle = join(workspace, 'ijipu', 'tools', 'ijipu-resource', 'target', 'release', 'ijipu-resource.exe')
 
 const MODEL = join(root, '.cache', 'models', 'htdemucs_ft_vocals.onnx')
 const DLL = join(
@@ -52,6 +56,28 @@ if (!existsSync(DLL)) {
   process.exit(1)
 }
 
+// 共享卸载器与资源安装包用同一个；本机没编过就先编，缓存到 resources/bin（不入库）。
+if (!existsSync(helper)) {
+  if (!existsSync(helperBundle)) {
+    const built = spawnSync('cargo', ['build', '--release', '--manifest-path', helperManifest], {
+      cwd: workspace,
+      stdio: 'inherit',
+    })
+    if (built.status !== 0) {
+      console.error('构建共享卸载器 ijipu-resource 失败')
+      process.exit(built.status ?? 1)
+    }
+  }
+  if (existsSync(helperBundle)) {
+    mkdirSync(dirname(helper), { recursive: true })
+    copyFileSync(helperBundle, helper)
+  }
+}
+if (!existsSync(helper)) {
+  console.error(`找不到共享卸载器：${helper}`)
+  process.exit(1)
+}
+
 mkdirSync(payload, { recursive: true })
 mkdirSync(outDir, { recursive: true })
 copyFileSync(MODEL, join(payload, 'htdemucs_ft_vocals.onnx'))
@@ -64,7 +90,7 @@ if (!makensis) {
   process.exit(1)
 }
 
-const r = spawnSync(makensis, ['/V2', 'model.nsi'], {
+const r = spawnSync(makensis, ['/V2', `/DHELPER_SRC=${helper}`, 'model.nsi'], {
   cwd: join(root, 'sep-installer'),
   stdio: 'inherit',
 })
@@ -76,5 +102,5 @@ if (!existsSync(exe)) {
   process.exit(1)
 }
 console.log(`✓ 安装包：${exe}（${mb(exe)}）`)
-console.log('  装到：%APPDATA%\\com.ijipu.bp\\models（模型 + onnxruntime.dll + model.version）')
+console.log('  装到：%LOCALAPPDATA%\\iJipuData\\models\\bp（模型 + onnxruntime.dll + model.version）')
 void readdirSync

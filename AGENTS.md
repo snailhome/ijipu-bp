@@ -259,6 +259,14 @@ npm run smoke
   数字/减时线/八度点/附点/连音弧** —— 那等于把引擎规范抄一遍，两边必然对不上。canvas 只画
   小节号、播放头、空谱提示。要改宽度映射就**两处一起改**。
 
+## 四之二、共享资源目录
+
+- 分离模型与 ONNX Runtime 统一从 `%LOCALAPPDATA%\iJipuData\models\bp\` 读取，不再读
+  `%APPDATA%\com.ijipu.bp\models`；分轨输出目录不变。
+- `sep-installer/model.nsi` 直接装进共享目录，不再依赖主程序或单独卸载 exe；完整口径见
+  `../ijipu/docs/SHARED-RESOURCES.md`。
+- 改路径只改 `src-tauri/src/sep.rs` 的 `model_dir()`，别在界面层另写一份。
+
 ## 五、提交
 
 - 小步、中文提交信息；**不 push、不打 tag**（除非用户明说）。

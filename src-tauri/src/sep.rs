@@ -28,13 +28,16 @@ pub struct Stems {
     seconds: f32,
 }
 
-/// 模型放在应用数据目录下的 models/ 里（302 MB 不进安装包，单独下载，同音色库的做法）
-fn model_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("拿不到应用数据目录: {e}"))?;
-    Ok(dir.join("models").join("htdemucs_ft_vocals.onnx"))
+/// 模型统一放在共享资源目录 `%LOCALAPPDATA%\iJipuData\models\bp`
+/// （302 MB 不进安装包，单独下载；所有应用共用，不再放应用自己的数据目录）
+fn model_dir() -> Result<PathBuf, String> {
+    std::env::var_os("LOCALAPPDATA")
+        .map(|d| PathBuf::from(d).join("iJipuData").join("models").join("bp"))
+        .ok_or_else(|| "拿不到 LOCALAPPDATA".to_string())
+}
+
+fn model_path(_app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(model_dir()?.join("htdemucs_ft_vocals.onnx"))
 }
 
 /// 模型装没装（前端据此显示「先下载模型」）
@@ -65,9 +68,8 @@ pub fn bp_sep_ready(app: AppHandle) -> (bool, bool) {
 /// 找 onnxruntime 动态库：`models/`（模型包跟 dll 放一起）→ exe 旁边 → exe 的 resources/
 fn find_dylib(app: &AppHandle) -> Option<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
-    if let Ok(dir) = app.path().app_data_dir() {
-        dirs.push(dir.join("models"));
-    }
+    let _ = app;
+    if let Ok(dir) = model_dir() { dirs.push(dir); }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             dirs.push(dir.to_path_buf());
