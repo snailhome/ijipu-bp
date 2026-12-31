@@ -25,6 +25,7 @@ import { alignAuthorLines } from '../layout/authorAlign'
 import {
   DOT_R,
   DOT_R_DOT,
+  DOT_AFTER_DIGIT_GAP,
   DIGIT_HEIGHT_RATIO,
   LAYER_GAP,
   INNER_GAP,
@@ -81,9 +82,10 @@ import {
 } from '../layout/spacing'
 import { tempoLabel } from '../parser/parser'
 import { parseInstrumentRef } from '../playback/instruments'
-import { graceAtTail, graceSlideInk, graceSlotLayout, mordentInkW, slideGlyphInk, BRACE_ARC_DX_RATIO, BRACE_ARC_R_RATIO, BRACE_LINE_DX, accidentalPenDx, accidentalFontSize } from '../layout/spaceLayout'
+import { graceAtTail, graceSlideInk, graceSlotLayout, mordentInkW, slideGlyphInk, BRACE_ARC_DX_RATIO, BRACE_ARC_R_RATIO, BRACE_LINE_DX, accidentalPenDx, accidentalFontSize, digitSlotW } from '../layout/spaceLayout'
 // adj636b：变音角标占位（滑音记号改画在数字左侧后，要与角标并排——渲染与布局同一把尺子）
 import { accidentalBodyW } from '../layout/spaceLayout'
+import { noteBeatX } from '../layout/ink'
 // adj646：角标 ↔ 相邻字符净距（描述头调号与音符变音**共用一条规则**）
 import { accidentalGap } from '../layout/spacing'
 // adj458：波音/滑音改用**用户提供的矢量修饰符**（生成文件，见 scripts/gen-modifier-glyphs.mjs）
@@ -702,7 +704,11 @@ function dotCenterXOf(note: PlacedToken, noteSize: number): number | null {
   if (dotSeg) return dotSeg.x
   const seg0 = note.segments?.[0]
   const mainDur = tokenDuration({ diminishCount: t.diminishCount, augmentCount: t.augmentCount, dots: 0 })
-  return seg0 ? seg0.x + mainDur * seg0.perBeat : note.x + noteSize * 0.62 + rDot
+  const atBeatEnd = seg0 ? noteBeatX(note, mainDur, seg0.perBeat) : note.x + noteSize * 0.62 + rDot
+  // adj1361（用户 2026-12-29）：前倚音/变音/滑音把数字右推后，附点必须跟着让开数字墨迹；
+  // 否则 `3.[2/]` 这类写法在时值优先下附点会压在数字上。附点只往右让，不改拍宽。
+  const rightOfDigit = note.x + digitSlotW(noteSize) + DOT_AFTER_DIGIT_GAP(noteSize) + rDot
+  return Math.max(atBeatEnd, rightOfDigit)
 }
 
 /** 末个附点的**右缘** x（供减时线延伸用）；无附点返回 null */
@@ -1066,13 +1072,16 @@ function renderNote(note: PlacedToken, config: PageConfig): string {
     const seg0 = note.segments?.[0]
     const pb0 = seg0 ? seg0.perBeat : note.duration > 0 ? note.width / note.duration : digitW
     const segStart0 = seg0 ? seg0.x : x + 6 - Math.min(note.duration, 1) * (pb0 / 2)
-    /** 数字相对**本音符第 0 格**左缘的偏移（`off`）—— 增时线按同一偏移左对齐 */
-    const inCellOff = seg0 ? x - seg0.x : 0
+    /**
+     * adj1361 方案2：增时线固定留在**自己的拍槽左缘**，不再跟随数字在拍槽内的居中偏移右移。
+     * 这样增时线墨迹不会超出本拍预留的槽宽，也不会顶到后面的音符或小节线；
+     * 同时也避免为了这个偏移去改拍宽（那会牵动多声部共享拍宽与声部对齐）。
+     */
     for (let i = 0; i < t.augmentCount; i++) {
       const seg = note.segments?.[i + 1]
       const beatStart = seg ? seg.x : segStart0 + (1 + i) * pb0
       const pb = seg ? seg.perBeat : pb0
-      const lx = seg ? r1n(beatStart + inCellOff) : r1n(beatStart + (pb - digitW) / 2)
+      const lx = seg ? r1n(beatStart) : r1n(beatStart + (pb - digitW) / 2)
       // adj73："-" 字符随音符字号；dominant-baseline=central 使字符垂直居中于数字中心；
       // text-anchor=middle 使字符在占位宽（digitW）内居中；adj76：加粗与数字一致
       // adj374：增时线同样带 data-notepos（与数字同一 id）——播放高亮/光标联动能覆盖到增时线，

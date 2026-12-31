@@ -194,7 +194,19 @@ export {
   DEFAULT_METER_BEATS,
   MEASURE_BEATS_EPSILON,
 } from './measures'
-export { layoutScore, measureFixedWidth, keepBarlinesOutOfInk } from './layout'
+export {
+  layoutScore,
+  measureFixedWidth,
+  keepBarlinesOutOfInk,
+  meterGapRight,
+  // adj1361（批 6）：行需求宽（墨迹口径）同源出口——重排规划、布局断行、冒烟共用
+  inkBaseNeed,
+  makeInkRowNeed,
+  measureInkWidth,
+  segBeatNeedsOfTokens,
+  /** adj1361（批 6）：段层拍目标每拍宽的唯一口径（放置/断行/重排共用） */
+  segBeatTargetOf,
+} from './layout'
 export { reflowJps } from './reflow'
 export type { ReflowOptions, ReflowResult } from './reflow'
 export { renderScoreToSvg, keySignatureOf } from './render'
@@ -220,8 +232,11 @@ export { metaAnchorOf, metaAnchorPt, clampMetaPos, metaCornerOffsets, metaAuthor
 export { splitAuthorLine, authorGlyphW, alignAuthorLines } from './layout/authorAlign'
 export type { AuthorLine, AuthorAlign } from './layout/authorAlign'
 export { splitNoteDur, digitSlotW, dotBodyW, augBodyW, slideBodyW, bracketBodyW, noteBodyW, nonDurGap, accidentalBodyW, accidentalPenDx, accidentalInkLeftDx, accidentalInkRightDx, accidentalFontSize, accidentalGlyphOf, braceInkRightOffset, BRACE_LINE_DX, hxBodyW, slideGlyphInk, slideExtraW, graceSlotLayout, graceSlideInk, mordentInkW } from './layout/spaceLayout'
+// adj1361：横向墨迹框与「水平墨迹不重叠」硬原则检查——布局约束/色块边界/冒烟断言共用的唯一口径
+export { horizontalInkOf, noteBeatX, noteInkRightX, inkGapOf, noteHasInkTail, inkLayerKeyOf, checkHorizontalInk, describeInkViolation, INK_OVERLAP_EPS } from './layout/ink'
+export type { HorizontalInkBox, InkViolation } from './layout/ink'
 // adj630b：谱尾说明（`S:`）的行基线——渲染端与预览端拖拽基准共用（不得各写一份）
-export { notesRowBaseline, NOTES_LINE_H_RATIO, NOTES_BOTTOM_GAP, NOTES_DESCENT_RATIO } from './layout/spacing'
+export { notesRowBaseline, NOTES_LINE_H_RATIO, NOTES_BOTTOM_GAP, NOTES_DESCENT_RATIO, INK_GAP, INK_GAP_MIN, INK_GAP_DEFAULT, INK_GAP_MAX, INK_GAP_STEP, setInkGap, inkGapPx } from './layout/spacing'
 export type { NoteDurSplit } from './layout/spaceLayout'
 // adj647：变音角标的字形度量（宿主实测 ⇒ 引擎算占宽/锚点）——两处共用的类型与解析函数
 export { ACC_INK_W_RATIO, ACC_INK_LSB_RATIO, ACCIDENTAL_FONT_RATIO, ACC_GAP_PX, ACC_GAP_BASE_SIZE, accidentalGap, accidentalInkOf, isValidAccidentalInk } from './layout/spacing'
