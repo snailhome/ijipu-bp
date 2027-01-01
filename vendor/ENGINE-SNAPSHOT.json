@@ -1,8 +1,8 @@
 {
   "note": "本目录由 scripts/sync-engine.mjs 从 ijipu/packages/ijipu-engine/src/engine 逐字节同步，勿手改。",
   "source": "ijipu/packages/ijipu-engine/src/engine",
-  "commit": "3a68c313dbd18a4bf1cd0d361c3ca033291f2952",
+  "commit": "6f9157a6f44d6bd98f943c6c911164c19ac4f9a9",
   "files": 93,
-  "hash": "d1680ac1855870102580ef26bbb301268bc5d6ca19dc050652196bc98f30b7b1",
-  "syncedAt": "2026-12-31T00:05:10.949Z"
+  "hash": "e31a0473cd105613b95cb735de8dd19a05b79827c60a66303871c8c9e0039503",
+  "syncedAt": "2027-01-01T14:20:52.249Z"
 }
